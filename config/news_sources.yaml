@@ -1,0 +1,103 @@
+# Daily-review news sources.
+#
+# Rules encoded here (see the project spec):
+#   * A source is only collected when ``enabled: true``.  Example/unverified
+#     endpoints stay ``enabled: false`` until an operator confirms the URL and its
+#     terms of use — an address existing here is NOT proof it is authoritative.
+#   * ``provider`` selects the collector: rss | official_website | public_api |
+#     ifind_news | ifind_announcement | manual | mock.
+#   * iFind news/announcement sources are declared but stay fail-closed until the
+#     account capability is verified (see data/reference/ifind_capabilities.json).
+#   * Never add commercial-wire URLs without a licence / authorised feed.
+
+sources:
+  # --- Verified RSS/Atom feeds (previously live in news_sources.json) ---
+  - id: stats_cn_release
+    name: 国家统计局数据发布
+    provider: rss
+    base_url: https://www.stats.gov.cn/sj/zxfb/rss.xml
+    enabled: true
+    region: china
+    credibility_tier: official_government
+    categories: [macro_data]
+    priority: 100
+
+  - id: stats_cn_interpretation
+    name: 国家统计局数据解读
+    provider: rss
+    base_url: https://www.stats.gov.cn/sj/sjjd/rss.xml
+    enabled: true
+    region: china
+    credibility_tier: official_government
+    categories: [macro_analysis]
+    priority: 95
+
+  - id: federal_reserve
+    name: Federal Reserve Board
+    provider: rss
+    base_url: https://www.federalreserve.gov/feeds/press_all.xml
+    enabled: true
+    region: united_states
+    credibility_tier: international_official
+    categories: [central_bank, monetary_policy]
+    priority: 100
+
+  - id: ecb
+    name: European Central Bank
+    provider: rss
+    base_url: https://www.ecb.europa.eu/rss/press.html
+    enabled: true
+    region: europe
+    credibility_tier: international_official
+    categories: [central_bank, monetary_policy]
+    priority: 95
+
+  - id: us_sec
+    name: U.S. Securities and Exchange Commission
+    provider: rss
+    base_url: https://www.sec.gov/news/pressreleases.rss
+    enabled: true
+    region: united_states
+    credibility_tier: international_official
+    categories: [regulation, capital_market]
+    priority: 90
+
+  # --- iFind account-scoped sources: fail-closed until verified ---
+  - id: ifind_announcements
+    name: iFind 上市公司公告
+    provider: ifind_announcement
+    enabled: false
+    region: china
+    credibility_tier: exchange
+    categories: [announcement, capital_market]
+    priority: 100
+
+  - id: ifind_news
+    name: iFind 财经资讯与事件
+    provider: ifind_news
+    enabled: false
+    region: china
+    credibility_tier: ifind
+    categories: [market_news]
+    priority: 80
+
+  # --- Domestic official sites: declared, disabled until endpoint + terms verified ---
+  - id: pbc
+    name: 中国人民银行
+    provider: official_website
+    base_url: https://www.pbc.gov.cn
+    enabled: false
+    region: china
+    credibility_tier: official_government
+    categories: [monetary_policy, financial_data]
+    priority: 100
+
+  - id: csrc
+    name: 中国证券监督管理委员会
+    provider: official_website
+    base_url: https://www.csrc.gov.cn
+    enabled: false
+    region: china
+    credibility_tier: official_government
+    categories: [regulation, capital_market]
+    priority: 100

@@ -1,0 +1,8 @@
+{
+  "name": "market-review-assets",
+  "private": true,
+  "description": "Build-time browser assets for the market-review chart renderer.",
+  "devDependencies": {
+    "echarts": "^5.6.0"
+  }
+}

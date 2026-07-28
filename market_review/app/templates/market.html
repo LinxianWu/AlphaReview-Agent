@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ market.name }}｜市场详情{% endblock %}
+{% block content %}
+<section class="hero"><div><p class="eyebrow">最新已发布复盘 · {{ review.date }}</p><h1>{{ market.name }}</h1><p class="subtitle">代码：{{ market.code }}</p></div><strong class="hero-change {% if market.pct_change|string|float >= 0 %}positive{% else %}negative{% endif %}">{{ market.pct_change if market.pct_change is not none else '—' }}{% if market.pct_change is not none %}%{% endif %}</strong></section>
+<section class="panel"><dl class="key-values"><div><dt>收盘</dt><dd>{{ market.close or '—' }}</dd></div><div><dt>成交额</dt><dd>{{ market.amount or '—' }}</dd></div></dl></section>
+{% if charts %}<section class="chart-grid">{% for chart in charts %}<article class="chart-card"><h2>{{ chart.name }}</h2>{% if chart.asset_url %}<img src="{{ chart.asset_url }}" alt="{{ chart.name }} K线图">{% elif chart.ohlcv %}<canvas class="candlestick" width="640" height="300" data-ohlcv='{{ chart.ohlcv|tojson }}'></canvas>{% endif %}</article>{% endfor %}</section>{% endif %}
+<p><a href="{{ url_for('review_detail', review_date=review.date) }}">返回当日完整复盘</a></p>
+{% endblock %}

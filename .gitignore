@@ -1,0 +1,43 @@
+# Secrets and local configuration
+.env
+.env.*
+!.env.example
+
+# Python tooling
+*.log
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Generated runtime data (reference configuration remains versioned)
+data/raw/
+data/processed/
+data/cache/
+data/tmp/
+data/generated/
+data/charts/
+data/reports/
+data/exports/
+data/sector_rankings/
+data/news/
+data/runtime/
+data/agent_runs/
+data/market_review.db
+market_review/app/static/generated/
+
+# Browser and test artifacts
+node_modules/
+playwright-report/
+test-results/
+
+# Local vendor tools and downloaded SDKs
+tools/ifind_supercommand/
+
+# Editor and OS files
+.DS_Store
+Thumbs.db

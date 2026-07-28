@@ -1,0 +1,51 @@
+{
+  "collection_policy": {
+    "metadata_only": true,
+    "fetch_article_bodies": false,
+    "store_original_urls": true
+  },
+  "sources": [
+    {
+      "source": "国家统计局数据发布",
+      "url": "https://www.stats.gov.cn/sj/zxfb/rss.xml",
+      "category": "macro_data",
+      "region": "CN"
+    },
+    {
+      "source": "国家统计局数据解读",
+      "url": "https://www.stats.gov.cn/sj/sjjd/rss.xml",
+      "category": "macro_analysis",
+      "region": "CN"
+    },
+    {
+      "source": "人民网财经（中文财经媒体）",
+      "url": "https://www.people.com.cn/rss/finance.xml",
+      "category": "financial_media",
+      "region": "CN"
+    },
+    {
+      "source": "中文财经媒体聚合（证券时报、中国证券报、上海证券报）",
+      "url": "https://news.google.com/rss/search?q=site%3Astcn.com+OR+site%3Acs.com.cn+OR+site%3Acnstock.com+A%E8%82%A1&hl=zh-CN&gl=CN&ceid=CN%3Azh-Hans",
+      "category": "financial_media",
+      "region": "CN"
+    },
+    {
+      "source": "Federal Reserve Board",
+      "url": "https://www.federalreserve.gov/feeds/press_all.xml",
+      "category": "central_bank",
+      "region": "US"
+    },
+    {
+      "source": "European Central Bank",
+      "url": "https://www.ecb.europa.eu/rss/press.html",
+      "category": "central_bank",
+      "region": "EU"
+    },
+    {
+      "source": "U.S. Securities and Exchange Commission",
+      "url": "https://www.sec.gov/news/pressreleases.rss",
+      "category": "regulation",
+      "region": "US"
+    }
+  ]
+}

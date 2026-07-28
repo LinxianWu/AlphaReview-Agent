@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}任务状态｜每日市场复盘{% endblock %}
+{% block content %}
+<section class="page-heading"><div><p class="eyebrow">JOB RUNS</p><h1>任务状态</h1></div><p>仅展示可运营的状态摘要。</p></section>
+<section class="panel"><div class="table-wrap"><table><thead><tr><th>Job ID</th><th>目标日期</th><th>当前阶段</th><th>状态</th><th>开始</th><th>完成</th><th>耗时</th><th>重试</th><th>错误类型</th></tr></thead><tbody>{% for job in jobs %}<tr><td><code>{{ job.job_id }}</code></td><td>{{ job.review_date or '—' }}</td><td>{{ job.stage or '—' }}</td><td><span class="badge status-{{ job.status }}">{{ status_labels.get(job.status, job.status) }}</span></td><td>{{ job.started_at or '—' }}</td><td>{{ job.completed_at or '—' }}</td><td>{{ job.elapsed_ms or '—' }}{% if job.elapsed_ms %} ms{% endif %}</td><td>{{ job.retry_count }}</td><td>{{ job.error_type or '—' }}</td></tr>{% else %}<tr><td colspan="9" class="muted">暂无任务记录。</td></tr>{% endfor %}</tbody></table></div></section>
+{% endblock %}

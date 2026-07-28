@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}报告管理 · {{ review.date }}{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <p class="eyebrow">REPORT MANAGEMENT</p>
+    <h1>{{ review.date }} 报告管理</h1>
+    <p class="muted">查看版本、校验结论和数据快照；发布操作仅作用于当前版本。</p>
+  </div>
+  <a class="button secondary" href="{{ url_for('review_detail', review_date=review.date) }}">查看报告</a>
+</section>
+
+<section class="panel admin-actions" aria-label="版本操作">
+  {% if review.status != 'published' %}<form action="{{ url_for('publish_review', review_date=review.date) }}" method="post"><input type="hidden" name="version" value="{{ review.version }}"><button class="button" type="submit" data-confirm="确认发布当前版本？已发布版本将对工作台和归档页可见。">发布当前版本</button></form>{% endif %}
+  {% if review.status == 'published' %}<form action="{{ url_for('withdraw_review', review_date=review.date) }}" method="post"><input type="hidden" name="version" value="{{ review.version }}"><button class="button danger" type="submit" data-confirm="确认撤回当前已发布版本？">撤回发布</button></form>{% endif %}
+  <form action="{{ url_for('new_review_version', review_date=review.date) }}" method="post"><input type="hidden" name="version" value="{{ review.version }}"><button class="button secondary" type="submit">创建待审核新版本</button></form>
+  <form action="{{ url_for('regenerate_review', review_date=review.date) }}" method="post"><button class="button secondary" type="submit" data-confirm="确认重新生成该交易日的报告？">重新生成报告</button></form>
+</section>
+
+<section class="admin-layout">
+  <article class="panel"><h2>版本记录</h2><ul class="version-list">{% for item in versions %}<li class="{% if item.version == review.version %}current{% endif %}"><a href="{{ url_for('admin_review', review_date=review.date) }}?version={{ item.version }}">版本 {{ item.version }}</a><span class="badge status-{{ item.status }}">{{ status_labels.get(item.status, item.status) }}</span><small>{{ item.created_at }}</small></li>{% endfor %}</ul></article>
+  <article class="panel"><h2>校验结论</h2><p><strong>状态：</strong><span class="{% if review.validation.is_valid %}up{% else %}down{% endif %}">{{ review.validation.status }}</span></p><p class="muted">只有校验通过的报告才可自动发布；AUTO_PUBLISH 只影响通过校验后的发布方式。</p>{% if review.validation.issues %}<ul class="compact-list warnings">{% for item in review.validation.issues %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}{% if review.validation.errors %}<ul class="compact-list errors">{% for item in review.validation.errors %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}{% if review.validation.warnings %}<ul class="compact-list warnings">{% for item in review.validation.warnings %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}</article>
+</section>
+
+<section class="panel"><h2>编辑报告正文</h2><p class="muted">保存会创建待审核版本，不会覆盖已发布版本；请仅编辑基于事实快照可核验的内容。</p><form action="{{ url_for('edit_review_report', review_date=review.date) }}" method="post" class="editor-form"><input type="hidden" name="version" value="{{ review.version }}"><label>报告正文<textarea name="report_text" rows="18" required>{{ review.report_text }}</textarea></label><label>编辑备注<input name="editor_note" maxlength="500"></label><button class="button" type="submit">保存为新版本</button></form></section>
+<section class="details-grid"><details><summary>事实快照</summary><pre>{{ review.facts|tojson(indent=2) }}</pre></details><details><summary>确定性报告</summary><pre>{{ review.deterministic_report|tojson(indent=2) }}</pre></details><details><summary>DeepSeek 研判</summary><pre>{{ review.llm_report|tojson(indent=2) }}</pre></details><details><summary>数据质量</summary><pre>{{ review.data_quality|tojson(indent=2) }}</pre></details></section>
+{% endblock %}

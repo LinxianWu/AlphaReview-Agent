@@ -1,0 +1,70 @@
+services:
+  web:
+    build: .
+    command: python -m uvicorn market_review.app.main:app --host 0.0.0.0 --port 8000
+    environment:
+      APP_ENV: production
+      MOCK_MODE: "false"
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL to a production PostgreSQL URL}
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  worker:
+    build: .
+    command: ["python", "scripts/run_daily_review.py"]
+    environment:
+      APP_ENV: production
+      MOCK_MODE: "false"
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL to a production PostgreSQL URL}
+      REDIS_URL: redis://redis:6379/0
+      IFIND_USERNAME: ${IFIND_USERNAME:?set in an untracked deployment environment file}
+      IFIND_PASSWORD: ${IFIND_PASSWORD:?set in an untracked deployment environment file}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    profiles: ["worker"]
+
+  scheduler:
+    build: .
+    command: ["python", "-m", "market_review.app.scheduler"]
+    environment:
+      APP_ENV: production
+      MOCK_MODE: "false"
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL to a production PostgreSQL URL}
+      REDIS_URL: redis://redis:6379/0
+      IFIND_USERNAME: ${IFIND_USERNAME:?set in an untracked deployment environment file}
+      IFIND_PASSWORD: ${IFIND_PASSWORD:?set in an untracked deployment environment file}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    profiles: ["scheduler"]
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: market_review
+      POSTGRES_USER: market_review
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in an untracked deployment environment file}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U market_review -d market_review"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+
+volumes:
+  postgres_data:

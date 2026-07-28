@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}复盘 Agent 审计 · 复盘终端{% endblock %}
+{% block content %}
+<section class="hero agent-hero">
+  <div>
+    <p class="eyebrow">REVIEW AGENT · AUDIT CONSOLE</p>
+    <h1>复盘 Agent 审计</h1>
+    <p class="hero-copy">查看真实 iFind 预检、DeepSeek 调用、篇幅与分段、乱码、海外 K 线、数据质量以及 HTML/DOCX 导出的逐项验收结果。</p>
+  </div>
+  {% if selected %}
+  <div class="agent-hero-state">
+    <span class="badge status-{{ selected.status }}">{{ status_labels.get(selected.status, selected.status) }}</span>
+    <strong>{{ selected.review_date }}</strong>
+    <small>{{ '仅预检' if selected.preflight_only else '完整日报' }} · {{ '真实模式' if selected.mode == 'real' else 'Mock 模式' }}</small>
+  </div>
+  {% endif %}
+</section>
+
+{% if not selected %}
+<section class="panel empty-state"><h2>尚无 Agent 审计记录</h2><p>先运行 <code>scripts\run_review_agent.py</code>，完成后刷新本页。</p></section>
+{% else %}
+<div class="agent-layout">
+  <aside class="panel agent-run-list">
+    <div class="panel-heading"><div><p class="eyebrow">RUN HISTORY</p><h2>运行记录</h2></div></div>
+    <nav aria-label="Agent 运行记录">
+      {% for run in runs %}
+      <a class="agent-run-link {% if run.review_date == selected.review_date %}active{% endif %}" href="{{ url_for('agent_run_detail', review_date=run.review_date) }}">
+        <span><strong>{{ run.review_date }}</strong><small>{{ '预检' if run.preflight_only else '完整' }} · {{ '真实' if run.mode == 'real' else 'Mock' }}</small></span>
+        <span class="badge status-{{ run.status }}">{{ status_labels.get(run.status, run.status) }}</span>
+      </a>
+      {% endfor %}
+    </nav>
+  </aside>
+
+  <section class="agent-main">
+    <div class="metric-grid agent-metrics">
+      <article class="metric-card"><span>通过</span><strong class="up">{{ selected.counts.pass }}</strong></article>
+      <article class="metric-card"><span>警告</span><strong class="warning-text">{{ selected.counts.warn }}</strong></article>
+      <article class="metric-card"><span>失败</span><strong class="down">{{ selected.counts.fail }}</strong></article>
+      <article class="metric-card"><span>跳过</span><strong>{{ selected.counts.skip }}</strong></article>
+    </div>
+
+    <section class="panel agent-summary-panel">
+      <div class="panel-heading"><div><p class="eyebrow">RUN SUMMARY</p><h2>{{ selected.review_date }} 审计摘要</h2></div>
+        <div class="download-row">
+          {% if selected.assets.docx %}<a class="button button-primary button-small" href="{{ selected.assets.docx }}">下载 DOCX</a>{% endif %}
+          {% if selected.assets.pdf %}<a class="button button-ghost button-small" href="{{ selected.assets.pdf }}">下载 PDF</a>{% endif %}
+          {% if selected.pipeline %}<a class="button button-ghost button-small" href="{{ url_for('review_detail', review_date=selected.review_date) }}">查看报告</a>{% endif %}
+        </div>
+      </div>
+      <dl class="detail-list agent-meta">
+        <div><dt>总体状态</dt><dd><span class="badge status-{{ selected.status }}">{{ status_labels.get(selected.status, selected.status) }}</span></dd></div>
+        <div><dt>运行类型</dt><dd>{{ '仅运行前预检' if selected.preflight_only else '完整日报流水线' }}</dd></div>
+        <div><dt>数据模式</dt><dd>{{ '真实 iFind + DeepSeek' if selected.mode == 'real' else 'Mock 演示' }}</dd></div>
+        <div><dt>海外策略</dt><dd>{{ '严格阻断' if selected.strict_overseas else '缺失时警告降级，不造假图' }}</dd></div>
+        <div><dt>Agent 版本</dt><dd>{{ selected.agent_version }}</dd></div>
+        <div><dt>审计时间</dt><dd>{{ selected.checked_at }}</dd></div>
+      </dl>
+      {% if selected.error %}<div class="notice notice-warning"><strong>流水线错误：</strong>{{ selected.error }}</div>{% endif %}
+    </section>
+
+    <section class="panel agent-checks-panel">
+      <div class="panel-heading"><div><p class="eyebrow">CHECKLIST</p><h2>逐项检查</h2></div></div>
+      <div class="table-wrap">
+        <table class="agent-check-table">
+          <thead><tr><th>状态</th><th>检查项</th><th>说明</th></tr></thead>
+          <tbody>
+          {% for check in selected.checks %}
+            <tr>
+              <td><span class="badge status-{{ check.status }}">{{ status_labels.get(check.status, check.status) }}</span></td>
+              <td><code>{{ check.name }}</code></td>
+              <td>{{ check.message }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="notice agent-rule-note">
+      <strong>真实性规则：</strong>标普500、恒生科技等海外指数只有在 iFind 返回可验证的完整 OHLC 时才会绘制 K 线；代码被接受但行情字段为空时，只显示警告并省略图表，绝不使用模拟数据补图。
+    </section>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

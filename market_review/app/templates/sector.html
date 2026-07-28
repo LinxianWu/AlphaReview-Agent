@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}{{ sector.name }}｜板块详情{% endblock %}
+{% block content %}
+<section class="hero"><div><p class="eyebrow">{{ review.date }} · {{ sector.category or '板块' }}</p><h1>{{ sector.name }}</h1><p class="subtitle">代码：{{ sector.code }} · 当日排名：{{ sector.rank or '—' }}</p></div><strong class="hero-change {% if sector.pct_change|string|float >= 0 %}positive{% else %}negative{% endif %}">{{ sector.pct_change if sector.pct_change is not none else '—' }}{% if sector.pct_change is not none %}%{% endif %}</strong></section>
+<section class="panel"><h2>当日数据</h2><dl class="key-values"><div><dt>收盘</dt><dd>{{ sector.close or '—' }}</dd></div><div><dt>成交额</dt><dd>{{ sector.amount or '—' }}</dd></div><div><dt>类型</dt><dd>{{ sector.category or '—' }}</dd></div></dl></section>
+{% if charts %}<section class="chart-grid">{% for chart in charts %}<article class="chart-card"><h2>{{ chart.name }}</h2>{% if chart.asset_url %}<img src="{{ chart.asset_url }}" alt="{{ chart.name }} K线图">{% elif chart.ohlcv %}<canvas class="candlestick" width="640" height="300" data-ohlcv='{{ chart.ohlcv|tojson }}'></canvas>{% endif %}</article>{% endfor %}</section>{% endif %}
+<p><a href="{{ url_for('review_detail', review_date=review.date) }}">返回当日完整复盘</a></p>
+{% endblock %}

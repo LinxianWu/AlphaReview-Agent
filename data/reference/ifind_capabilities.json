@@ -1,0 +1,67 @@
+{
+  "capabilities": {
+    "announcements": {
+      "available": true,
+      "reason": "函数可用但未做最小实测，避免猜测指标名或参数",
+      "verified": false
+    },
+    "basic_data": {
+      "available": true,
+      "verified": true
+    },
+    "date_series": {
+      "available": true,
+      "verified": true
+    },
+    "hang_seng_tech_history": {
+      "available": true,
+      "reason": "HSTECH.HI: THS_DS accepted the request but returned no usable OHLC values for HSTECH.HI (vendor code HSTECH); check indicator entitlement",
+      "verified": false
+    },
+    "history_quotes": {
+      "available": true,
+      "verified": true
+    },
+    "iwencai_special": {
+      "available": true,
+      "verified": true
+    },
+    "macro_economic": {
+      "available": true,
+      "verified": true
+    },
+    "news": {
+      "available": true,
+      "reason": "iFind新闻/事件接口尚未在真实环境验证，不得声称可直接返回完整新闻",
+      "verified": false
+    },
+    "realtime_quotes": {
+      "available": true,
+      "verified": true
+    },
+    "report_query": {
+      "available": true,
+      "verified": true
+    },
+    "sector_constituents": {
+      "available": true,
+      "verified": true
+    },
+    "sector_universe": {
+      "available": true,
+      "verified": true
+    },
+    "sp500_history": {
+      "available": true,
+      "reason": "SPX.GI: THS_DS accepted the request but returned no usable OHLC values for SPX.GI (vendor code SPX); check indicator entitlement",
+      "verified": false
+    },
+    "trading_calendar": {
+      "available": true,
+      "verified": true
+    }
+  },
+  "checked_at": "2026-07-26T09:05:57.901207+00:00",
+  "login_success": true,
+  "sdk_available": true
+}
