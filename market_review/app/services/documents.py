@@ -323,16 +323,96 @@ p{margin:0 0 3.5mm;text-align:justify}ul{padding-left:5mm;margin:2mm 0 4mm}li{ma
             except (TypeError, ValueError):
                 return None
 
-        def heat_fill(change: float | None) -> tuple[str, str]:
+        def heat_fill(change: float | None, *, max_abs: float = 9.0) -> tuple[str, str]:
             if change is None:
                 return "EEF2F6", "5D6B82"
-            strength = min(abs(change), 9.0) / 9.0
+            strength = min(abs(change), max_abs) / max_abs
             if change >= 0:
                 palette = ("FDECEC", "F8CBCB", "F29A9A", "D94B4B")
             else:
                 palette = ("E8F5EE", "C5E6D4", "8FC9AA", "3A9B69")
             index = min(3, int(strength * 4))
             return palette[index], "7F1D1D" if change >= 0 else "14532D"
+
+        def add_global_market_heatmap() -> None:
+            market_rows = snapshot.payload.get("market")
+            if not isinstance(market_rows, list):
+                return
+            markets_by_code = {
+                str(item.get("code") or ""): item
+                for item in market_rows
+                if isinstance(item, Mapping) and item.get("code")
+            }
+            market_order = (
+                ("000001.SH", "A股", "上证指数"),
+                ("000300.SH", "A股", "沪深300"),
+                ("000688.SH", "A股", "科创50"),
+                ("399001.SZ", "A股", "深证成指"),
+                ("399006.SZ", "A股", "创业板指"),
+                ("HSTECH.HI", "港股", "恒生科技"),
+                ("SPX.GI", "美股", "标普500"),
+                ("DJI.GI", "美股", "道琼斯"),
+                ("NDX.GI", "美股", "纳指100"),
+                ("SOX.GI", "美股", "费城半导体"),
+            )
+            selected = [
+                (markets_by_code[code], region, fallback_name)
+                for code, region, fallback_name in market_order
+                if code in markets_by_code
+            ]
+            if not selected:
+                return
+
+            label = document.add_paragraph()
+            label.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            label.paragraph_format.space_before = Pt(1)
+            label.paragraph_format.space_after = Pt(4)
+            set_run_font(
+                label.add_run("全球主流市场热力（A股 / 港股 / 美股）"),
+                9,
+                bold=True,
+                color="5D6B82",
+            )
+            columns = 5
+            rows_needed = (len(selected) + columns - 1) // columns
+            table = document.add_table(rows=rows_needed, cols=columns)
+            table.autofit = False
+            for row in table.rows:
+                row.height = Cm(1.05)
+                row.height_rule = WD_ROW_HEIGHT_RULE.AT_LEAST
+                keep_row_together(row)
+            for index, (item, region, fallback_name) in enumerate(selected):
+                cell = table.cell(index // columns, index % columns)
+                change = percentage(item.get("pct_change", item.get("change_pct")))
+                fill, color = heat_fill(change, max_abs=4.0)
+                shade(cell, fill)
+                name = str(item.get("name") or fallback_name)
+                change_text = f"{change:+.2f}%" if change is not None else "--"
+                set_cell_text(
+                    cell,
+                    f"{region}｜{name[:8]}\n{change_text}",
+                    bold=True,
+                    color=color,
+                    size=7.5,
+                    align=WD_ALIGN_PARAGRAPH.CENTER,
+                )
+            for index in range(len(selected), rows_needed * columns):
+                shade(table.cell(index // columns, index % columns), "F5F7FA")
+
+            review_date = str(snapshot.payload.get("review_date") or "--")
+            us_date = str(snapshot.payload.get("overseas_market_as_of") or review_date)
+            hk_date = str(snapshot.payload.get("hong_kong_market_as_of") or review_date)
+            note = document.add_paragraph()
+            note.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            note.paragraph_format.space_before = Pt(2)
+            note.paragraph_format.space_after = Pt(5)
+            set_run_font(
+                note.add_run(
+                    f"红色表示上涨，绿色表示下跌；A股 {review_date}，港股 {hk_date}，美股 {us_date}。"
+                ),
+                7.5,
+                color="7A8699",
+            )
 
         def add_heatmap() -> None:
             ranking = snapshot.payload.get("ranking")
@@ -362,7 +442,7 @@ p{margin:0 0 3.5mm;text-align:justify}ul{padding-left:5mm;margin:2mm 0 4mm}li{ma
             table.autofit = False
             for row in table.rows:
                 row.height = Cm(1.05)
-                row.height_rule = WD_ROW_HEIGHT_RULE.EXACTLY
+                row.height_rule = WD_ROW_HEIGHT_RULE.AT_LEAST
                 keep_row_together(row)
             for index, item in enumerate(unique):
                 cell = table.cell(index // columns, index % columns)
@@ -594,6 +674,7 @@ p{margin:0 0 3.5mm;text-align:justify}ul{padding-left:5mm;margin:2mm 0 4mm}li{ma
             bottom.set(qn("w:color"), "17365D")
             borders.append(bottom)
             divider_pr.append(borders)
+            add_global_market_heatmap()
             add_heatmap()
 
             started_body = False

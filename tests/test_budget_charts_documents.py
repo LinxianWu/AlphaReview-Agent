@@ -6,6 +6,7 @@ import builtins
 import json
 import math
 from pathlib import Path
+from zipfile import ZipFile
 
 import pytest
 from market_review.app.services.charts import ChartService
@@ -146,6 +147,42 @@ def test_export_all_skips_pdf_by_default(tmp_path: Path) -> None:
     assert exports["html"].success is True
     assert exports["docx"].success is True
     assert not (tmp_path / "review.pdf").exists()
+
+
+def test_docx_places_global_market_heatmap_before_sector_heatmap(tmp_path: Path) -> None:
+    facts = FactSnapshotService().build(
+        review_date="2026-07-28",
+        market=[
+            {"code": "000001.SH", "name": "上证指数", "pct_change": 0.82},
+            {"code": "HSTECH.HI", "name": "恒生科技指数", "pct_change": -0.55},
+            {"code": "SPX.GI", "name": "标普500", "pct_change": 0.31},
+            {"code": "DJI.GI", "name": "道琼斯工业平均", "pct_change": -0.14},
+        ],
+        ranking={
+            "full_ranking": [],
+            "top_gainers": [{"code": "G1", "name": "强势行业", "change_pct": 3.2}],
+            "top_losers": [{"code": "L1", "name": "弱势行业", "change_pct": -2.4}],
+        },
+        data_quality={"is_valid": True, "issues": []},
+        extras={
+            "overseas_market_as_of": "2026-07-28",
+            "hong_kong_market_as_of": "2026-07-28",
+        },
+    )
+    report = ReportService().build(facts)
+
+    result = DocumentExportService().export_docx(report, facts, tmp_path / "review.docx")
+
+    assert result.success is True
+    assert result.path is not None
+    with ZipFile(result.path) as package:
+        document_xml = package.read("word/document.xml").decode("utf-8")
+    global_index = document_xml.index("全球主流市场热力")
+    sector_index = document_xml.index("市场强弱热力")
+    assert global_index < sector_index
+    assert "A股｜上证指数" in document_xml
+    assert "港股｜恒生科技指数" in document_xml
+    assert "美股｜标普500" in document_xml
 
 
 def test_pdf_fallback_keeps_a_validated_html_artifact(
