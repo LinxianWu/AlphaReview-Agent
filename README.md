@@ -28,12 +28,35 @@
 
 ![AlphaReview-Agent 报告详情](docs/images/report-preview.png)
 
+## 在其他 Windows 电脑首次部署
+
+新电脑需先安装 **64 位 Python 3.11**，并取得可用的 iFind 量化接口权限和 DeepSeek API Key。将代码解压到一个之后不再移动的固定目录，例如 `C:\AlphaReview-Agent`，再执行：
+
+```powershell
+$projectPath = 'C:\AlphaReview-Agent'
+Set-Location -LiteralPath $projectPath
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -e .
+.\.venv\Scripts\python.exe -m pip install iFinDAPI==0.0.8
+
+.\scripts\configure_live_credentials.ps1 -EnableThinking
+.\.venv\Scripts\python.exe scripts\verify_ifind.py --real
+.\.venv\Scripts\python.exe scripts\verify_deepseek.py --real --allow-network
+.\scripts\install_morning_schedule.ps1
+```
+
+凭据必须由接收者在新电脑上重新输入，不能复制或发送原电脑的 `.env`。安装成功后项目目录不要移动；如确需移动，必须在新位置重新执行 `install_morning_schedule.ps1`。定时任务不要求终端或网页工作台常驻，但要求 Windows 用户保持登录，电脑处于开机或睡眠状态且网络可用。
+
 ## 日常运行（推荐）
 
 打开 Windows PowerShell，复制以下命令；把日期替换成需要复盘的交易日：
 
 ```powershell
-Set-Location 'C:\Users\DavidWu\Desktop\广发基金实习\复盘终端'
+$projectPath = 'C:\AlphaReview-Agent'  # 改成实际项目目录
+Set-Location -LiteralPath $projectPath
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
 
 # 生成完整真实日报；例如复盘 2026 年 7 月 24 日
@@ -115,7 +138,8 @@ HSTECH.HI → HSTECH.HK（优先） → 恒生科技指数
 首次仅需安装一次 Windows 定时任务：
 
 ```powershell
-Set-Location 'C:\Users\DavidWu\Desktop\广发基金实习\复盘终端'
+$projectPath = 'C:\AlphaReview-Agent'  # 改成实际项目目录
+Set-Location -LiteralPath $projectPath
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
 .\scripts\install_morning_schedule.ps1
 ```
@@ -134,6 +158,6 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
 .\scripts\install_morning_schedule.ps1 -Remove
 ```
 
-每次盘前任务都会保存无凭据的运行日志至 `data\runtime\morning-review-YYYYMMDD-HHMMSS.log`，最新一次日志为 `data\runtime\morning_review_latest.log`。安装任务时会尝试启用 Windows 任务历史；若系统提示权限不足，请以管理员身份执行一次安装命令。任务仍要求电脑已开机且用户已登录，但允许电池供电运行。
+每次盘前任务都会保存无凭据的运行日志至 `data\runtime\morning-review-YYYYMMDD-HHMMSS.log`，最新一次日志为 `data\runtime\morning_review_latest.log`。安装任务时会尝试启用 Windows 任务历史；若系统提示权限不足，请以管理员身份执行一次安装命令。任务不要求 PowerShell、Python 或网页工作台常驻；电脑不能关机，Windows 用户必须保持登录，但可以锁屏或让电脑睡眠。
 
 凭据只能保存在项目根目录、已被 Git 忽略的 `.env` 中。不要把账号、密码、API Key、Token 写入代码、README、命令行参数、截图、聊天、报告或日志。任何已经暴露到聊天或终端历史中的凭据都应尽快轮换。
