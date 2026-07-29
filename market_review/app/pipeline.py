@@ -648,15 +648,25 @@ class DailyReviewPipeline:
         A report made after the A-share close must exclude the same-date US
         session because it has not closed yet.  A report made at 07:30 Beijing
         time on the following morning may safely include that session instead.
-        Calendar failures deliberately retain the conservative prior-session
-        fallback, so an unverified current US date is never presented as closed.
+        The morning runner is invoked only after that same-date US session has
+        closed.  In that mode request the review date directly instead of
+        depending on a vendor calendar that may publish the new US session
+        with a delay.  The subsequent quote request still enforces an exact
+        date match and complete OHLC, so unavailable or holiday data is
+        disclosed as missing rather than replaced with stale prices.
+
+        Close-time runs remain calendar-driven and conservative because the
+        same-date US session has not closed yet.
         """
+
+        if include_review_date:
+            return review_date
 
         fallback = review_date - timedelta(days=1)
         while fallback.weekday() >= 5:
             fallback -= timedelta(days=1)
         try:
-            calendar_end = review_date if include_review_date else review_date - timedelta(days=1)
+            calendar_end = review_date - timedelta(days=1)
             calendar = provider.get_trading_calendar(
                 review_date - timedelta(days=14), calendar_end, "US"
             )
@@ -666,8 +676,7 @@ class DailyReviewPipeline:
                 extra={"review_date": review_date.isoformat(), "error_type": type(exc).__name__},
             )
             return fallback
-        comparator = (lambda item: item <= review_date) if include_review_date else (lambda item: item < review_date)
-        completed = [_as_date(item) for item in calendar if comparator(_as_date(item))]
+        completed = [_as_date(item) for item in calendar if _as_date(item) < review_date]
         return max(completed) if completed else fallback
 
     def _llm_context(self, facts: Mapping[str, Any]) -> dict[str, Any]:
