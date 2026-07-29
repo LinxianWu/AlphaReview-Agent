@@ -133,4 +133,6 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
 .\scripts\install_morning_schedule.ps1 -Remove
 ```
 
+每次盘前任务都会保存无凭据的运行日志至 `data\runtime\morning-review-YYYYMMDD-HHMMSS.log`，最新一次日志为 `data\runtime\morning_review_latest.log`。安装任务时会尝试启用 Windows 任务历史；若系统提示权限不足，请以管理员身份执行一次安装命令。任务仍要求电脑已开机且用户已登录，但允许电池供电运行。
+
 凭据只能保存在项目根目录、已被 Git 忽略的 `.env` 中。不要把账号、密码、API Key、Token 写入代码、README、命令行参数、截图、聊天、报告或日志。任何已经暴露到聊天或终端历史中的凭据都应尽快轮换。
