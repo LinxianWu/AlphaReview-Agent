@@ -23,14 +23,18 @@ $action = New-ScheduledTaskAction -Execute $powerShell -Argument ("-NoProfile -E
 $trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Monday, Tuesday, Wednesday, Thursday, Friday -At 7:30AM
 $settings = New-ScheduledTaskSettingsSet `
     -StartWhenAvailable `
+    -WakeToRun `
     -AllowStartIfOnBatteries `
     -DontStopIfGoingOnBatteries `
     -MultipleInstances IgnoreNew `
+    -RestartCount 3 `
+    -RestartInterval (New-TimeSpan -Minutes 10) `
     -ExecutionTimeLimit (New-TimeSpan -Hours 2)
 $principal = New-ScheduledTaskPrincipal -UserId ("{0}\{1}" -f $env:USERDOMAIN, $env:USERNAME) -LogonType Interactive -RunLevel Limited
 
 Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null
 Write-Host 'Installed scheduled task: MarketReview-Morning-0730 (weekdays at 07:30, only while you are signed in).'
+Write-Host 'The task may wake a sleeping PC and retries up to 3 times at 10-minute intervals after a failure.'
 Write-Host 'On China market holidays the runner exits as skipped and does not recreate an old report.'
 Write-Host 'Each run writes a redacted log to data\runtime\morning-review-YYYYMMDD-HHMMSS.log.'
 
