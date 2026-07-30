@@ -10,6 +10,7 @@ local-only and must not be committed, copied to chat, or attached to reports.
 
 [CmdletBinding()]
 param(
+    [switch]$IFindOnly,
     [switch]$EnableThinking,
     [switch]$DisableThinking
 )
@@ -18,6 +19,9 @@ $ErrorActionPreference = 'Stop'
 
 if ($EnableThinking -and $DisableThinking) {
     throw 'Use only one of -EnableThinking or -DisableThinking.'
+}
+if ($IFindOnly -and ($EnableThinking -or $DisableThinking)) {
+    throw 'Thinking options cannot be combined with -IFindOnly.'
 }
 
 $projectRoot = Split-Path -Parent $PSScriptRoot
@@ -69,7 +73,7 @@ function Set-DotEnvValue {
 
 $ifindUsername = Read-Host 'iFind username'
 $ifindPassword = Read-Host 'iFind password' -AsSecureString
-$deepseekApiKey = Read-Host 'DeepSeek API key' -AsSecureString
+$deepseekApiKey = if ($IFindOnly) { $null } else { Read-Host 'DeepSeek API key' -AsSecureString }
 $healthcheckCode = Read-Host 'iFind health-check code (Enter uses 000001.SH)'
 
 if ([string]::IsNullOrWhiteSpace($ifindUsername)) {
@@ -83,9 +87,14 @@ $plainIfindPassword = $null
 $plainDeepseekApiKey = $null
 try {
     $plainIfindPassword = ConvertFrom-SecureText $ifindPassword
-    $plainDeepseekApiKey = ConvertFrom-SecureText $deepseekApiKey
-    if ([string]::IsNullOrWhiteSpace($plainIfindPassword) -or [string]::IsNullOrWhiteSpace($plainDeepseekApiKey)) {
-        throw 'Password and API key cannot be empty.'
+    if (-not $IFindOnly) {
+        $plainDeepseekApiKey = ConvertFrom-SecureText $deepseekApiKey
+    }
+    if ([string]::IsNullOrWhiteSpace($plainIfindPassword)) {
+        throw 'Password cannot be empty.'
+    }
+    if (-not $IFindOnly -and [string]::IsNullOrWhiteSpace($plainDeepseekApiKey)) {
+        throw 'API key cannot be empty.'
     }
 
     $script:dotEnvLines = [System.Collections.Generic.List[string]]::new()
@@ -102,7 +111,9 @@ try {
     Set-DotEnvValue -Name 'IFIND_USERNAME' -Value (ConvertTo-DotEnvValue $ifindUsername)
     Set-DotEnvValue -Name 'IFIND_PASSWORD' -Value (ConvertTo-DotEnvValue $plainIfindPassword)
     Set-DotEnvValue -Name 'IFIND_HEALTHCHECK_CODE' -Value $healthcheckCode.Trim()
-    Set-DotEnvValue -Name 'DEEPSEEK_API_KEY' -Value (ConvertTo-DotEnvValue $plainDeepseekApiKey)
+    if (-not $IFindOnly) {
+        Set-DotEnvValue -Name 'DEEPSEEK_API_KEY' -Value (ConvertTo-DotEnvValue $plainDeepseekApiKey)
+    }
     if ($EnableThinking) {
         Set-DotEnvValue -Name 'DEEPSEEK_REPORT_THINKING' -Value 'true'
     }
@@ -117,7 +128,12 @@ finally {
     $plainDeepseekApiKey = $null
 }
 
-Write-Host 'Local .env updated. Credentials were not echoed. MOCK_MODE=false is set.'
+if ($IFindOnly) {
+    Write-Host 'Local .env iFind credentials updated. Existing DeepSeek settings were preserved.'
+}
+else {
+    Write-Host 'Local .env updated. Credentials were not echoed. MOCK_MODE=false is set.'
+}
 if ($EnableThinking) {
     Write-Host 'DeepSeek thinking is enabled for the report request.'
 }
